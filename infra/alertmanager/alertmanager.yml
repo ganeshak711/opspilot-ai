@@ -1,0 +1,11 @@
+route:
+  receiver: default
+  group_by: [alertname, application]
+  group_wait: 10s
+  repeat_interval: 2m
+
+receivers:
+  - name: default
+    # Phase 2: replace with webhook to opspilot-backend:
+    # webhook_configs:
+    #   - url: http://opspilot-backend:8082/api/alerts

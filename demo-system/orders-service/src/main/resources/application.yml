@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: orders-service
+  sql:
+    init:
+      mode: always
+  datasource:
+    url: jdbc:postgresql://postgres:5432/orders
+    username: orders
+    password: orders
+    hikari:
+      maximum-pool-size: 10        # small pool on purpose — easy to exhaust
+      connection-timeout: 3000     # fail fast so 500s appear quickly
+
+payments:
+  base-url: http://payments-service:8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: orders-service
