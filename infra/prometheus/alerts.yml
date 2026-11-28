@@ -13,17 +13,25 @@ groups:
           summary: "Error rate above 10% on {{ $labels.application }}"
 
       - alert: DbConnectionPoolNearExhaustion
-        expr: hikaricp_connections_active / hikaricp_connections_max > 0.9
-        for: 1m
+        expr: avg_over_time(hikaricp_connections_active[2m]) / hikaricp_connections_max > 0.9
+        for: 30s
         labels:
           severity: critical
         annotations:
           summary: "HikariCP pool >90% used on {{ $labels.application }}"
 
       - alert: DbConnectionPoolPending
-        expr: hikaricp_connections_pending > 0
+        expr: max_over_time(hikaricp_connections_pending[1m]) > 0
         for: 30s
         labels:
           severity: critical
         annotations:
           summary: "Requests are queuing for DB connections on {{ $labels.application }}"
+
+      - alert: DbConnectionPoolTimeouts
+        expr: rate(hikaricp_connections_timeout_total[1m]) > 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "DB connections timing out - requests failing on {{ $labels.application }}"

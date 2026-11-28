@@ -1,0 +1,22 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: opspilot-backend
+  sql:
+    init:
+      mode: always
+  datasource:
+    url: jdbc:postgresql://postgres:5432/orders
+    username: orders
+    password: orders
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    tags:
+      application: opspilot-backend

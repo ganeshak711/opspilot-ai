@@ -42,6 +42,14 @@ services:
     ports:
       - "8080:8080"
 
+  opspilot-backend:
+    build: ./opspilot-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+
   prometheus:
     image: prom/prometheus:v2.55.0
     volumes:
