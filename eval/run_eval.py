@@ -155,7 +155,7 @@ def run_scenario(scenario):
         if scenario.get("target_alert"):
             incident = wait_until(
                 lambda: find_firing_incident(scenario["target_alert"]),
-                timeout=300, desc=f"{scenario['target_alert']} to fire")
+                timeout=scenario.get("fire_timeout_s", 300), desc=f"{scenario['target_alert']} to fire")
         else:  # healthy-baseline
             incident = find_latest_resolved()
             if not incident:

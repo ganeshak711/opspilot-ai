@@ -1,11 +1,12 @@
 {
   "name": "db-pool-exhaust",
-  "description": "Slow queries hold all 10 HikariCP connections under 40-way concurrent load.",
-  "inject": "bash chaos/db-pool-exhaust.sh 180",
+  "description": "Slow queries hold all 10 HikariCP connections under 40-way concurrent load (300s — long enough for the gap-tolerant alert rules to fire).",
+  "inject": "bash chaos/db-pool-exhaust.sh 300",
   "recover": "bash chaos/recover.sh",
   "target_alert": "DbConnectionPoolPending",
+  "fire_timeout_s": 420,
   "expected_keywords": ["pool", "exhaust", "connection", "saturat"],
   "min_matches": 2,
   "expected_action": "RESTART_SERVICE",
-  "notes": "Ground truth: HikariCP pool exhaustion caused by slow queries holding connections."
+  "notes": "Ground truth: HikariCP pool exhaustion from slow queries holding connections. 300s flood matches every historically-observed fresh firing of this alert; 180s never fired it fresh — the gap-tolerant window + for-clause needs sustained saturation."
 }
