@@ -22,6 +22,7 @@ management:
       application: opspilot-backend
 
 opspilot:
+  auto-investigate: true
   llm:
     base-url: https://generativelanguage.googleapis.com/v1beta
     model: gemini-3.5-flash-lite

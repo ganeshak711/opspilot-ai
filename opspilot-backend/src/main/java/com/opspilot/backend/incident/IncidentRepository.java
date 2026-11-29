@@ -37,6 +37,12 @@ public class IncidentRepository {
                 """, fingerprint, alertname, status);
     }
 
+    public Long findIdByFingerprint(String fingerprint) {
+        List<Long> ids = jdbc.queryForList(
+                "SELECT id FROM opspilot.incidents WHERE fingerprint = ?", Long.class, fingerprint);
+        return ids.isEmpty() ? null : ids.get(0);
+    }
+
     public Map<String, Object> findById(long id) {
         return jdbc.queryForMap("SELECT * FROM opspilot.incidents WHERE id = ?", id);
     }

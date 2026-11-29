@@ -1,6 +1,7 @@
 package com.opspilot.backend.webhook;
 
 import com.opspilot.backend.incident.IncidentRepository;
+import com.opspilot.backend.triage.AutoInvestigator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -16,9 +17,11 @@ public class AlertWebhookController {
     private static final Logger log = LoggerFactory.getLogger(AlertWebhookController.class);
 
     private final IncidentRepository incidents;
+    private final AutoInvestigator autoInvestigator;
 
-    public AlertWebhookController(IncidentRepository incidents) {
+    public AlertWebhookController(IncidentRepository incidents, AutoInvestigator autoInvestigator) {
         this.incidents = incidents;
+        this.autoInvestigator = autoInvestigator;
     }
 
     @PostMapping("/alerts")
@@ -36,6 +39,9 @@ public class AlertWebhookController {
 
             log.info("[OPSPILOT] {} {} on {} (severity={})",
                     alert.status().toUpperCase(), alertname, application, severity);
+
+            // Phase 3b: fire-and-forget AI investigation on firing alerts
+            autoInvestigator.onAlert(alert.fingerprint(), alert.status());
             stored++;
         }
         return ResponseEntity.ok(Map.of("received", stored));
