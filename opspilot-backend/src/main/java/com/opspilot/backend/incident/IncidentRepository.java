@@ -105,6 +105,13 @@ public class IncidentRepository {
                 """);
     }
 
+    public List<Map<String, Object>> proposalsForIncident(long incidentId) {
+        return jdbc.queryForList("""
+                SELECT * FROM opspilot.remediation_proposals
+                WHERE incident_id = ? ORDER BY id
+                """, incidentId);
+    }
+
     public void decideProposal(long id, String status, String decidedBy) {
         jdbc.update("""
                 UPDATE opspilot.remediation_proposals
@@ -121,11 +128,6 @@ public class IncidentRepository {
                 """, status, result, id);
     }
 
-    /**
-     * Post-execution cooldown: true if an action was EXECUTED for this
-     * application within the last 3 minutes. Our own restarts cause transient
-     * alerts (scrape failures, error blips) — we must not investigate those.
-     */
     public boolean executedRecentlyFor(String application) {
         Long count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM opspilot.remediation_proposals p
@@ -150,6 +152,35 @@ public class IncidentRepository {
                 SELECT * FROM opspilot.verification_reports
                 WHERE incident_id = ? ORDER BY id DESC
                 """, incidentId);
+    }
+
+    // ===== Phase 5: postmortems =====
+
+    public void savePostmortem(long incidentId, String title, String severity, String impact,
+                               String rootCause, String resolution, String timeline,
+                               String whatWorked, String improvements, String prevention,
+                               String rawResponse, String model) {
+        jdbc.update("""
+                INSERT INTO opspilot.postmortems
+                    (incident_id, title, severity, impact, root_cause, resolution,
+                     timeline, what_worked, improvements, prevention, raw_response, model)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                incidentId, title, severity, impact, rootCause, resolution,
+                timeline, whatWorked, improvements, prevention, rawResponse, model);
+    }
+
+    public List<Map<String, Object>> postmortemsFor(long incidentId) {
+        return jdbc.queryForList("""
+                SELECT * FROM opspilot.postmortems
+                WHERE incident_id = ? ORDER BY id DESC
+                """, incidentId);
+    }
+
+    public boolean hasPostmortem(long incidentId) {
+        return !jdbc.queryForList("""
+                SELECT id FROM opspilot.postmortems WHERE incident_id = ?
+                """, Long.class, incidentId).isEmpty();
     }
 
     public void audit(String actor, String action, String details) {

@@ -60,15 +60,33 @@ CREATE TABLE IF NOT EXISTS opspilot.audit_log (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 
--- Phase 4b: did the executed action actually fix the incident?
 CREATE TABLE IF NOT EXISTS opspilot.verification_reports (
     id           BIGSERIAL PRIMARY KEY,
     incident_id  BIGINT NOT NULL,
     proposal_id  BIGINT,
-    outcome      TEXT,          -- RECOVERED | NOT_RECOVERED | INCONCLUSIVE
+    outcome      TEXT,
     evidence     TEXT,
     raw_response TEXT,
     model        TEXT,
     created_at   TIMESTAMPTZ DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_verification_incident ON opspilot.verification_reports (incident_id);
+
+-- Phase 5: the incident report generated after recovery
+CREATE TABLE IF NOT EXISTS opspilot.postmortems (
+    id           BIGSERIAL PRIMARY KEY,
+    incident_id  BIGINT NOT NULL,
+    title        TEXT,
+    severity     TEXT,
+    impact       TEXT,
+    root_cause   TEXT,
+    resolution   TEXT,
+    timeline     TEXT,
+    what_worked  TEXT,
+    improvements TEXT,
+    prevention   TEXT,
+    raw_response TEXT,
+    model        TEXT,
+    created_at   TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_postmortem_incident ON opspilot.postmortems (incident_id);

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.opspilot.backend.incident.IncidentRepository;
 import com.opspilot.backend.llm.GeminiClient;
+import com.opspilot.backend.postmortem.PostmortemAgent;
 import com.opspilot.backend.triage.EvidenceGatherer;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -18,9 +19,9 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Verifies whether an executed remediation action actually recovered the
- * incident. Runs AFTER a delay so the action's own transient blip (restart
- * kills in-flight requests, scrapes fail) has cleared. Read-only by design:
- * a NOT_RECOVERED verdict escalates to humans — the AI never auto-retries.
+ * incident. Runs AFTER a delay so the action's own transient blip clears.
+ * Read-only by design: NOT_RECOVERED escalates to humans — no auto-retries.
+ * On RECOVERED, chains the PostmortemAgent (once per incident).
  */
 @Component
 public class VerificationAgent {
@@ -30,6 +31,7 @@ public class VerificationAgent {
     private final GeminiClient gemini;
     private final EvidenceGatherer evidence;
     private final IncidentRepository incidents;
+    private final PostmortemAgent postmortemAgent;
     private final ObjectMapper mapper = new ObjectMapper();
 
     private final ScheduledExecutorService scheduler =
@@ -40,13 +42,13 @@ public class VerificationAgent {
             });
 
     public VerificationAgent(GeminiClient gemini, EvidenceGatherer evidence,
-                             IncidentRepository incidents) {
+                             IncidentRepository incidents, PostmortemAgent postmortemAgent) {
         this.gemini = gemini;
         this.evidence = evidence;
         this.incidents = incidents;
+        this.postmortemAgent = postmortemAgent;
     }
 
-    /** Auto mode: wait out the post-action blip, then verify. */
     public void scheduleVerification(long incidentId, long proposalId, long delaySeconds) {
         log.info("[OPSPILOT] VERIFICATION scheduled: incident {} in {}s", incidentId, delaySeconds);
         scheduler.schedule(() -> {
@@ -93,6 +95,16 @@ public class VerificationAgent {
                     incidentId);
             incidents.audit("AI:verification", "ESCALATION_SUGGESTED",
                     "incident " + incidentId + " not recovered; on-call should review");
+        }
+
+        // Phase 5: close the incident's story — auto-postmortem on recovery
+        if ("RECOVERED".equals(outcome) && !incidents.hasPostmortem(incidentId)) {
+            try {
+                postmortemAgent.generate(incidentId);
+            } catch (Exception e) {
+                log.error("[OPSPILOT] Auto-postmortem failed for incident {}: {}",
+                        incidentId, e.getMessage());
+            }
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
