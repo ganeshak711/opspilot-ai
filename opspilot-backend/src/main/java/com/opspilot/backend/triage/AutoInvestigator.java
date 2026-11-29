@@ -16,9 +16,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Auto-runs TriageAgent + RemediationAgent when an alert fires. Dedupes
- * Alertmanager repeats per fingerprint (5-min window). Proposing is safe —
- * nothing executes without human approval at the gate.
+ * Auto-runs TriageAgent + RemediationAgent when an alert fires.
+ * Two suppression layers:
+ *  1. 5-min dedupe per fingerprint (Alertmanager repeats every 2m)
+ *  2. 3-min post-execution cooldown per application — our own restarts cause
+ *     transient alerts (scrape failures, error blips); we never investigate
+ *     our own recovery noise.
+ * Proposing is safe — nothing executes without human approval at the gate.
  */
 @Component
 public class AutoInvestigator {
@@ -55,20 +59,28 @@ public class AutoInvestigator {
             log.info("[OPSPILOT] Skipping auto-investigation {} — already ran within 5 min", fingerprint);
             return;
         }
-        lastRun.put(fingerprint, Instant.now());
 
+        Long id = incidents.findIdByFingerprint(fingerprint);
+        if (id == null) {
+            log.warn("[OPSPILOT] No incident row for {} — skipping", fingerprint);
+            return;
+        }
+        Map<String, Object> incident = incidents.findById(id);
+        String application = String.valueOf(incident.get("application"));
+
+        // Post-execution cooldown: don't investigate blips caused by our own restarts
+        if (incidents.executedRecentlyFor(application)) {
+            log.info("[OPSPILOT] Skipping investigation for {} — remediation executed within last 3 min (post-execution cooldown)", application);
+            return;
+        }
+
+        lastRun.put(fingerprint, Instant.now());
         executor.submit(() -> {
             try {
-                Long id = incidents.findIdByFingerprint(fingerprint);
-                if (id == null) {
-                    log.warn("[OPSPILOT] No incident row for {} — skipping", fingerprint);
-                    return;
-                }
                 log.info("[OPSPILOT] AUTO-INVESTIGATION starting: incident {} ({})", id, fingerprint);
                 triageAgent.investigate(id);
                 log.info("[OPSPILOT] AUTO-INVESTIGATION complete: incident {}", id);
 
-                // Phase 4a: chain a remediation proposal (safe — needs approval)
                 try {
                     remediationAgent.propose(id);
                 } catch (Exception e) {

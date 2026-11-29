@@ -37,7 +37,6 @@ CREATE TABLE IF NOT EXISTS opspilot.triage_reports (
 );
 CREATE INDEX IF NOT EXISTS idx_triage_incident ON opspilot.triage_reports (incident_id);
 
--- Phase 4: AI-proposed actions awaiting human decision
 CREATE TABLE IF NOT EXISTS opspilot.remediation_proposals (
     id               BIGSERIAL PRIMARY KEY,
     incident_id      BIGINT NOT NULL,
@@ -45,7 +44,7 @@ CREATE TABLE IF NOT EXISTS opspilot.remediation_proposals (
     target           TEXT,
     justification    TEXT,
     risk_level       TEXT,
-    status           TEXT NOT NULL DEFAULT 'PENDING',  -- PENDING|APPROVED|REJECTED|EXECUTED|FAILED
+    status           TEXT NOT NULL DEFAULT 'PENDING',
     proposed_at      TIMESTAMPTZ DEFAULT now(),
     decided_at       TIMESTAMPTZ,
     decided_by       TEXT,
@@ -53,7 +52,6 @@ CREATE TABLE IF NOT EXISTS opspilot.remediation_proposals (
     execution_result TEXT
 );
 
--- Phase 4: immutable audit trail — every actor, every step
 CREATE TABLE IF NOT EXISTS opspilot.audit_log (
     id         BIGSERIAL PRIMARY KEY,
     actor      TEXT NOT NULL,
@@ -61,3 +59,16 @@ CREATE TABLE IF NOT EXISTS opspilot.audit_log (
     details    TEXT,
     created_at TIMESTAMPTZ DEFAULT now()
 );
+
+-- Phase 4b: did the executed action actually fix the incident?
+CREATE TABLE IF NOT EXISTS opspilot.verification_reports (
+    id           BIGSERIAL PRIMARY KEY,
+    incident_id  BIGINT NOT NULL,
+    proposal_id  BIGINT,
+    outcome      TEXT,          -- RECOVERED | NOT_RECOVERED | INCONCLUSIVE
+    evidence     TEXT,
+    raw_response TEXT,
+    model        TEXT,
+    created_at   TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_verification_incident ON opspilot.verification_reports (incident_id);

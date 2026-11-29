@@ -78,8 +78,6 @@ public class IncidentRepository {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    // ===== Phase 4: remediation proposals =====
-
     public boolean hasPendingProposal(long incidentId) {
         return !jdbc.queryForList("""
                 SELECT id FROM opspilot.remediation_proposals
@@ -123,7 +121,36 @@ public class IncidentRepository {
                 """, status, result, id);
     }
 
-    // ===== Phase 4: audit log =====
+    /**
+     * Post-execution cooldown: true if an action was EXECUTED for this
+     * application within the last 3 minutes. Our own restarts cause transient
+     * alerts (scrape failures, error blips) — we must not investigate those.
+     */
+    public boolean executedRecentlyFor(String application) {
+        Long count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM opspilot.remediation_proposals p
+                JOIN opspilot.incidents i ON i.id = p.incident_id
+                WHERE i.application = ? AND p.status = 'EXECUTED'
+                  AND p.executed_at > now() - interval '3 minutes'
+                """, Long.class, application);
+        return count != null && count > 0;
+    }
+
+    public void saveVerification(long incidentId, Long proposalId, String outcome,
+                                 String evidence, String rawResponse, String model) {
+        jdbc.update("""
+                INSERT INTO opspilot.verification_reports
+                    (incident_id, proposal_id, outcome, evidence, raw_response, model)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, incidentId, proposalId, outcome, evidence, rawResponse, model);
+    }
+
+    public List<Map<String, Object>> verificationsFor(long incidentId) {
+        return jdbc.queryForList("""
+                SELECT * FROM opspilot.verification_reports
+                WHERE incident_id = ? ORDER BY id DESC
+                """, incidentId);
+    }
 
     public void audit(String actor, String action, String details) {
         jdbc.update("""

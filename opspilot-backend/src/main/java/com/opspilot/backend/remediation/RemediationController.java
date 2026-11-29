@@ -1,6 +1,7 @@
 package com.opspilot.backend.remediation;
 
 import com.opspilot.backend.incident.IncidentRepository;
+import com.opspilot.backend.verification.VerificationAgent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -8,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,19 +21,20 @@ public class RemediationController {
 
     private final RemediationAgent remediationAgent;
     private final Executor executor;
+    private final VerificationAgent verificationAgent;
     private final IncidentRepository incidents;
     private final String approverToken;
 
     public RemediationController(RemediationAgent remediationAgent, Executor executor,
-                                 IncidentRepository incidents,
+                                 VerificationAgent verificationAgent, IncidentRepository incidents,
                                  @Value("${opspilot.approver-token}") String approverToken) {
         this.remediationAgent = remediationAgent;
         this.executor = executor;
+        this.verificationAgent = verificationAgent;
         this.incidents = incidents;
         this.approverToken = approverToken;
     }
 
-    /** Manually trigger a remediation proposal (also auto-triggered after triage). */
     @PostMapping("/incidents/{id}/remediation/propose")
     public Map<String, Object> propose(@PathVariable long id) {
         return remediationAgent.propose(id);
@@ -70,7 +73,21 @@ public class RemediationController {
                     "Execution failed: " + e.getMessage());
         }
         incidents.markExecuted(id, "EXECUTED", result);
-        return Map.of("proposal_id", id, "status", "EXECUTED", "result", result);
+
+        // Phase 4b: close the loop — verify recovery after the blip clears
+        long incidentId = ((Number) proposal.get("incident_id")).longValue();
+        boolean verificationScheduled = false;
+        if ("RESTART_SERVICE".equals(proposal.get("action"))) {
+            verificationAgent.scheduleVerification(incidentId, id, 90);
+            verificationScheduled = true;
+        }
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("proposal_id", id);
+        response.put("status", "EXECUTED");
+        response.put("result", result);
+        response.put("verification_scheduled", verificationScheduled);
+        return response;
     }
 
     @PostMapping("/remediation/{id}/reject")
@@ -83,7 +100,6 @@ public class RemediationController {
         return Map.of("proposal_id", id, "status", "REJECTED");
     }
 
-    /** The immutable trail: who did what, when. */
     @GetMapping("/audit")
     public List<Map<String, Object>> audit(@RequestParam(defaultValue = "50") int limit) {
         return incidents.recentAudit(limit);
