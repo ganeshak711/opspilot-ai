@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCEN_DIR = Path(__file__).resolve().parent / "scenarios"
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 BASE = os.environ.get("OPSPILOT_BASE", "http://localhost:8082")
+PROM = os.environ.get("PROM_BASE", "http://localhost:9090")
 
 
 def api(method, path, body=None, headers=None):
@@ -71,15 +72,33 @@ def backend_ok():
         return False
 
 
+def prometheus_firing_names():
+    """Alert names currently firing in Prometheus — the source of truth."""
+    try:
+        with urllib.request.urlopen(PROM + "/api/v1/alerts", timeout=10) as r:
+            alerts = json.loads(r.read().decode())["data"]["alerts"]
+        return {a["labels"].get("alertname") for a in alerts if a.get("state") == "firing"}
+    except Exception:
+        return None  # unreachable -> fall back to DB-only
+
+
 def find_firing_incident(alertname):
+    prom = prometheus_firing_names()
     for i in api("GET", "/api/incidents?limit=50"):
         if i.get("alertname") == alertname and i.get("status") == "firing":
-            return i
+            if prom is None or alertname in prom:
+                return i  # real firing (or Prometheus unreachable)
+            # DB says firing but Prometheus is quiet -> stale incident
+            # (lost resolved webhook) -> ignore it
     return None
 
 
 def any_firing():
-    return [i for i in api("GET", "/api/incidents?limit=50") if i.get("status") == "firing"]
+    prom = prometheus_firing_names()
+    firing = [i for i in api("GET", "/api/incidents?limit=50") if i.get("status") == "firing"]
+    if prom is None:
+        return firing
+    return [i for i in firing if i.get("alertname") in prom]
 
 
 def find_latest_resolved():
