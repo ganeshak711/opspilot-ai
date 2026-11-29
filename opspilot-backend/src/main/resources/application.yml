@@ -20,20 +20,10 @@ management:
   metrics:
     tags:
       application: opspilot-backend
-                                                                                                                    
-opspilot:
-  gemini:
-    base-url: https://generativelanguage.googleapis.com
-    model: gemini-3.5-flash-lite
-    api-key: ${GEMINI_API_KEY:}
-opspilot:
-  gemini:
-    base-url: https://generativelanguage.googleapis.com
-    model: gemini-3.5-flash-lite
-    api-key: ${GEMINI_API_KEY:}
-opspilot:
-  gemini:
-    base-url: https://generativelanguage.googleapis.com
-    model: gemini-3.5-flash-lite
-    api-key: ${GEMINI_API_KEY:}
 
+opspilot:
+  llm:
+    base-url: https://generativelanguage.googleapis.com/v1beta
+    model: gemini-3.5-flash-lite
+    api-key: ${GEMINI_API_KEY:}
+  prometheus-url: http://prometheus:9090

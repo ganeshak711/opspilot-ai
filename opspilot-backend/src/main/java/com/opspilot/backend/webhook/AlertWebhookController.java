@@ -21,18 +21,18 @@ public class AlertWebhookController {
         this.incidents = incidents;
     }
 
-    /** Alertmanager POSTs here for every firing AND resolved notification. */
     @PostMapping("/alerts")
     public ResponseEntity<Map<String, Object>> receive(@RequestBody AlertPayload payload) {
         int stored = 0;
         for (AlertPayload.Alert alert : payload.alerts()) {
-            String alertname  = alert.labels().getOrDefault("alertname", "unknown");
+            String alertname   = alert.labels().getOrDefault("alertname", "unknown");
             String application = alert.labels().getOrDefault("application", "unknown");
             String severity    = alert.labels().getOrDefault("severity", "unknown");
             String summary     = alert.annotations().getOrDefault("summary", "");
 
             incidents.upsert(alert.fingerprint(), alertname, application,
                     severity, alert.status(), summary, alert.startsAt(), alert.endsAt());
+            incidents.recordEvent(alert.fingerprint(), alertname, alert.status());
 
             log.info("[OPSPILOT] {} {} on {} (severity={})",
                     alert.status().toUpperCase(), alertname, application, severity);
@@ -41,9 +41,13 @@ public class AlertWebhookController {
         return ResponseEntity.ok(Map.of("received", stored));
     }
 
-    /** Human/agent-readable incident list — the Triage agent will read this. */
     @GetMapping("/incidents")
     public List<Map<String, Object>> incidents(@RequestParam(defaultValue = "20") int limit) {
         return incidents.recent(limit);
+    }
+
+    @GetMapping("/alert-events")
+    public List<Map<String, Object>> alertEvents(@RequestParam(defaultValue = "50") int limit) {
+        return incidents.recentEvents(limit);
     }
 }

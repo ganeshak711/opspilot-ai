@@ -30,13 +30,47 @@ public class IncidentRepository {
                 fingerprint, alertname, application, severity, status, summary, startsAt, endsAt);
     }
 
+    public void recordEvent(String fingerprint, String alertname, String status) {
+        jdbc.update("""
+                INSERT INTO opspilot.alert_events (fingerprint, alertname, status)
+                VALUES (?, ?, ?)
+                """, fingerprint, alertname, status);
+    }
+
+    public Map<String, Object> findById(long id) {
+        return jdbc.queryForMap("SELECT * FROM opspilot.incidents WHERE id = ?", id);
+    }
+
+    public List<Map<String, Object>> eventsForFingerprint(String fingerprint) {
+        return jdbc.queryForList("""
+                SELECT status, received_at FROM opspilot.alert_events
+                WHERE fingerprint = ? ORDER BY id
+                """, fingerprint);
+    }
+
+    public void saveTriage(long incidentId, String severity, String rootCause, String confidence,
+                           String evidence, String recommendations, String rawResponse, String model) {
+        jdbc.update("""
+                INSERT INTO opspilot.triage_reports
+                    (incident_id, severity, root_cause, confidence, evidence, recommendations, raw_response, model)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                incidentId, severity, rootCause, confidence, evidence, recommendations, rawResponse, model);
+    }
+
+    public List<Map<String, Object>> triageFor(long incidentId) {
+        return jdbc.queryForList("""
+                SELECT * FROM opspilot.triage_reports WHERE incident_id = ? ORDER BY id DESC
+                """, incidentId);
+    }
+
     public List<Map<String, Object>> recent(int limit) {
         return jdbc.queryForList(
                 "SELECT * FROM opspilot.incidents ORDER BY created_at DESC LIMIT ?", limit);
     }
 
-    public Map<String, Object> byFingerprint(String fingerprint) {
-        return jdbc.queryForMap(
-                "SELECT * FROM opspilot.incidents WHERE fingerprint = ?", fingerprint);
+    public List<Map<String, Object>> recentEvents(int limit) {
+        return jdbc.queryForList(
+                "SELECT * FROM opspilot.alert_events ORDER BY id DESC LIMIT ?", limit);
     }
 }
