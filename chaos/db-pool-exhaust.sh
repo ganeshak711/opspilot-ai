@@ -4,8 +4,14 @@ set -e
 DURATION=${1:-120}
 
 echo "[CHAOS] Enabling slow DB mode..."
-curl -s -X POST http://localhost:8080/admin/slow-mode \
-     -H 'Content-Type: application/json' -d '{"enabled": true}'
+if ! curl -s --max-time 5 -X POST http://localhost:8080/admin/slow-mode \
+     -H 'Content-Type: application/json' -d '{"enabled": true}'; then
+  echo ""
+  echo "[CHAOS] ERROR: orders-service unreachable at http://localhost:8080"
+  echo "[CHAOS] The Docker stack is probably not running. Fix: docker compose up -d"
+  exit 1
+fi
+echo ""
 
 echo "[CHAOS] Sustained load for ${DURATION}s, 40 concurrent..."
 echo "[CHAOS] Terminal will be quiet while it runs — that's the flood working."

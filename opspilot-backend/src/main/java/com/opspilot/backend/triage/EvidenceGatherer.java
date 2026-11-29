@@ -6,14 +6,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Runs a fixed battery of Prometheus instant queries for the affected
- * application and returns human-readable results the LLM can reason over.
- * (Range queries over the incident window come in Phase 3b.)
- */
 @Component
 public class EvidenceGatherer {
 
@@ -45,8 +42,12 @@ public class EvidenceGatherer {
 
     private String query(String promql) {
         try {
+            // BUG FIX: Spring's UriBuilder treats '{...}' in values as URI
+            // template variables ("Map has no value for 'job'"). Pre-encoding
+            // the PromQL removes all braces before Spring ever sees them.
+            String encoded = URLEncoder.encode(promql, StandardCharsets.UTF_8);
             String body = prometheus.get()
-                    .uri(uri -> uri.path("/api/v1/query").queryParam("query", promql).build())
+                    .uri("/api/v1/query?query=" + encoded)
                     .retrieve().body(String.class);
             JsonNode result = mapper.readTree(body).path("data").path("result");
             if (!result.isArray() || result.isEmpty()) return "no data";
