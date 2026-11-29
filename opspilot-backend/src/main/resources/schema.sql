@@ -14,7 +14,6 @@ CREATE TABLE IF NOT EXISTS opspilot.incidents (
     updated_at  TIMESTAMPTZ DEFAULT now()
 );
 
--- Append-only: one row per webhook notification, never updated.
 CREATE TABLE IF NOT EXISTS opspilot.alert_events (
     id          BIGSERIAL PRIMARY KEY,
     fingerprint TEXT NOT NULL,
@@ -24,7 +23,6 @@ CREATE TABLE IF NOT EXISTS opspilot.alert_events (
 );
 CREATE INDEX IF NOT EXISTS idx_alert_events_fingerprint ON opspilot.alert_events (fingerprint);
 
--- One row per AI investigation.
 CREATE TABLE IF NOT EXISTS opspilot.triage_reports (
     id              BIGSERIAL PRIMARY KEY,
     incident_id     BIGINT NOT NULL,
@@ -38,3 +36,28 @@ CREATE TABLE IF NOT EXISTS opspilot.triage_reports (
     created_at      TIMESTAMPTZ DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_triage_incident ON opspilot.triage_reports (incident_id);
+
+-- Phase 4: AI-proposed actions awaiting human decision
+CREATE TABLE IF NOT EXISTS opspilot.remediation_proposals (
+    id               BIGSERIAL PRIMARY KEY,
+    incident_id      BIGINT NOT NULL,
+    action           TEXT NOT NULL,
+    target           TEXT,
+    justification    TEXT,
+    risk_level       TEXT,
+    status           TEXT NOT NULL DEFAULT 'PENDING',  -- PENDING|APPROVED|REJECTED|EXECUTED|FAILED
+    proposed_at      TIMESTAMPTZ DEFAULT now(),
+    decided_at       TIMESTAMPTZ,
+    decided_by       TEXT,
+    executed_at      TIMESTAMPTZ,
+    execution_result TEXT
+);
+
+-- Phase 4: immutable audit trail — every actor, every step
+CREATE TABLE IF NOT EXISTS opspilot.audit_log (
+    id         BIGSERIAL PRIMARY KEY,
+    actor      TEXT NOT NULL,
+    action     TEXT NOT NULL,
+    details    TEXT,
+    created_at TIMESTAMPTZ DEFAULT now()
+);

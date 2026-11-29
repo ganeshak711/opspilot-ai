@@ -23,6 +23,7 @@ management:
 
 opspilot:
   auto-investigate: true
+  approver-token: ${OPSPILOT_APPROVER_TOKEN:}
   llm:
     base-url: https://generativelanguage.googleapis.com/v1beta
     model: gemini-3.5-flash-lite

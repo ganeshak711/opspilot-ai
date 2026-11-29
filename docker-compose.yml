@@ -26,6 +26,7 @@ services:
 
   payments-service:
     build: ./demo-system/payments-service
+    container_name: payments-service
     depends_on:
       redis:
         condition: service_healthy
@@ -34,6 +35,7 @@ services:
 
   orders-service:
     build: ./demo-system/orders-service
+    container_name: orders-service
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,11 +46,15 @@ services:
 
   opspilot-backend:
     build: ./opspilot-backend
+    container_name: opspilot-backend
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     environment:
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - OPSPILOT_APPROVER_TOKEN=${OPSPILOT_APPROVER_TOKEN:-}
     ports:
       - "8082:8082"
 

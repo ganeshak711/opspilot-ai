@@ -70,6 +70,73 @@ public class IncidentRepository {
                 """, incidentId);
     }
 
+    public Map<String, Object> latestTriageFor(long incidentId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                SELECT * FROM opspilot.triage_reports WHERE incident_id = ?
+                ORDER BY id DESC LIMIT 1
+                """, incidentId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    // ===== Phase 4: remediation proposals =====
+
+    public boolean hasPendingProposal(long incidentId) {
+        return !jdbc.queryForList("""
+                SELECT id FROM opspilot.remediation_proposals
+                WHERE incident_id = ? AND status = 'PENDING'
+                """, Long.class, incidentId).isEmpty();
+    }
+
+    public long saveProposal(long incidentId, String action, String target,
+                             String justification, String riskLevel) {
+        return jdbc.queryForObject("""
+                INSERT INTO opspilot.remediation_proposals
+                    (incident_id, action, target, justification, risk_level)
+                VALUES (?, ?, ?, ?, ?) RETURNING id
+                """, Long.class, incidentId, action, target, justification, riskLevel);
+    }
+
+    public Map<String, Object> proposalById(long id) {
+        return jdbc.queryForMap("SELECT * FROM opspilot.remediation_proposals WHERE id = ?", id);
+    }
+
+    public List<Map<String, Object>> pendingProposals() {
+        return jdbc.queryForList("""
+                SELECT * FROM opspilot.remediation_proposals
+                WHERE status = 'PENDING' ORDER BY id
+                """);
+    }
+
+    public void decideProposal(long id, String status, String decidedBy) {
+        jdbc.update("""
+                UPDATE opspilot.remediation_proposals
+                SET status = ?, decided_by = ?, decided_at = now()
+                WHERE id = ?
+                """, status, decidedBy, id);
+    }
+
+    public void markExecuted(long id, String status, String result) {
+        jdbc.update("""
+                UPDATE opspilot.remediation_proposals
+                SET status = ?, execution_result = ?, executed_at = now()
+                WHERE id = ?
+                """, status, result, id);
+    }
+
+    // ===== Phase 4: audit log =====
+
+    public void audit(String actor, String action, String details) {
+        jdbc.update("""
+                INSERT INTO opspilot.audit_log (actor, action, details)
+                VALUES (?, ?, ?)
+                """, actor, action, details);
+    }
+
+    public List<Map<String, Object>> recentAudit(int limit) {
+        return jdbc.queryForList(
+                "SELECT * FROM opspilot.audit_log ORDER BY id DESC LIMIT ?", limit);
+    }
+
     public List<Map<String, Object>> recent(int limit) {
         return jdbc.queryForList(
                 "SELECT * FROM opspilot.incidents ORDER BY created_at DESC LIMIT ?", limit);
