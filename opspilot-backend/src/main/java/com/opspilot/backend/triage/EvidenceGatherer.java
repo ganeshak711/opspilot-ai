@@ -14,9 +14,10 @@ import java.util.Map;
 
 /**
  * Fixed battery of Prometheus instant queries. Includes BOTH 1m and 5m rate
- * windows (verifier needs current-state vs smeared-history) and ecosystem
- * liveness for both services — a downstream outage is invisible if we only
- * query the affected application.
+ * windows (verifier needs current-state vs smeared-history), ecosystem
+ * liveness for both services, and timeouts as BOTH a cumulative total and a
+ * 5m increase — a high total with a zero increase means past trouble, not a
+ * current problem.
  */
 @Component
 public class EvidenceGatherer {
@@ -43,6 +44,7 @@ public class EvidenceGatherer {
             {"db_pool_max",             "hikaricp_connections_max{application=\"" + application + "\"}"},
             {"db_pool_pending",         "hikaricp_connections_pending{application=\"" + application + "\"}"},
             {"db_pool_timeouts_total",  "hikaricp_connections_timeout_total{application=\"" + application + "\"}"},
+            {"db_pool_timeouts_increase_5m", "sum(increase(hikaricp_connections_timeout_total{application=\"" + application + "\"}[5m]))"},
             {"jvm_heap_used_bytes",     "sum(jvm_memory_used_bytes{application=\"" + application + "\",area=\"heap\"})"},
             // Ecosystem liveness — lets the AI see downstream outages
             {"orders_up",               "up{job=\"orders-service\"}"},

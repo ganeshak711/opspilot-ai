@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """
-OpsPilot evaluation harness (v2).
+OpsPilot evaluation harness (v3).
 
-v2 changes:
-- Teardown order: injection plays out FULLY before recover (v1 recovered
-  mid-flood, turning the remaining flood into healthy traffic)
-- Captures remediation justification on misses (debugging NO_ACTION surprises)
-- Per-scenario backend health wait (survives postgres restarts)
+v3 changes:
+- Quiet preflight: before injecting a fault, wait until the target alert is NOT
+  firing. v2 accepted stale firing incidents (left from a previous scenario or
+  a lost resolution webhook), diagnosed before the fault was visible in
+  metrics, and produced bogus ~3s time-to-diagnosis numbers.
+- All-clear teardown: after recovery, wait until NO incident is firing, so
+  every scenario starts from a genuinely quiet system.
+- time-to-diagnosis is measured inject -> diagnosis, honest alert latency
+  included again.
 
 Usage:
     python3 eval/run_eval.py                   # all scenarios
@@ -74,6 +78,10 @@ def find_firing_incident(alertname):
     return None
 
 
+def any_firing():
+    return [i for i in api("GET", "/api/incidents?limit=50") if i.get("status") == "firing"]
+
+
 def find_latest_resolved():
     for i in api("GET", "/api/incidents?limit=50"):
         if i.get("status") == "resolved":
@@ -114,7 +122,6 @@ def run_scenario(scenario):
         "time_to_diagnosis_s": None,
     }
 
-    # v2: wait for backend (and thus postgres) before starting
     try:
         wait_until(backend_ok, timeout=180, interval=5, desc="backend healthy")
     except TimeoutError as e:
@@ -123,6 +130,18 @@ def run_scenario(scenario):
         return result
 
     clear_pending_proposals()
+
+    # v3: quiet preflight — target alert must NOT be firing before inject
+    if scenario.get("target_alert"):
+        target = scenario["target_alert"]
+        try:
+            wait_until(lambda: not find_firing_incident(target), timeout=600,
+                       interval=10, desc=f"{target} to be quiet before inject")
+            print(f"    [preflight] {target} quiet — injecting fault")
+        except TimeoutError:
+            result["reason"] = f"preflight: {target} still firing after 10 min — not quiet"
+            print(f"    [result] FAIL — {result['reason']}")
+            return result
 
     t0 = time.time()
     proc_traffic = subprocess.Popen(scenario["traffic"], shell=True, cwd=ROOT) \
@@ -158,7 +177,8 @@ def run_scenario(scenario):
         result["time_to_diagnosis_s"] = round(time.time() - t0, 1)
         result["severity"] = diag.get("severity")
         result["confidence"] = diag.get("confidence")
-        print(f"    [diagnosis] {diag.get('severity')} conf={diag.get('confidence')}")
+        print(f"    [diagnosis] {diag.get('severity')} conf={diag.get('confidence')}"
+              f" ({result['time_to_diagnosis_s']}s from inject)")
         print(f"               {diag.get('root_cause', '')[:140]}")
 
         rc = (diag.get("root_cause") or "").lower()
@@ -191,7 +211,7 @@ def run_scenario(scenario):
     except Exception as e:
         result["reason"] = f"{type(e).__name__}: {e}"
 
-    # v2 teardown order: fault plays out fully -> recover -> resolution wait
+    # Teardown: fault plays out fully -> recover -> ALL alerts clear -> stop traffic
     if proc_inject:
         proc_inject.wait()
     if scenario.get("recover"):
@@ -199,11 +219,11 @@ def run_scenario(scenario):
         run_shell(scenario["recover"])
     if scenario.get("target_alert"):
         try:
-            wait_until(lambda: None if find_firing_incident(scenario["target_alert"]) else True,
-                       timeout=420, desc="alert resolution")
-            print("    [resolved] alerts cleared")
+            wait_until(lambda: None if any_firing() else True, timeout=480,
+                       interval=10, desc="all alerts to clear")
+            print("    [resolved] all alerts cleared")
         except TimeoutError:
-            print("    [warn] alerts did not clear within 7 min — continuing")
+            print("    [warn] some alerts still firing after 8 min — continuing")
     if proc_traffic:
         if proc_traffic.poll() is None:
             proc_traffic.terminate()
@@ -218,7 +238,7 @@ def main():
     only = sys.argv[1] if len(sys.argv) > 1 else None
     RESULTS_DIR.mkdir(exist_ok=True)
 
-    print("===== OPSPILOT EVAL HARNESS v2 =====")
+    print("===== OPSPILOT EVAL HARNESS v3 =====")
     wait_until(backend_ok, timeout=120, desc="backend healthy")
     health = json.loads(urllib.request.urlopen(
         "http://localhost:8080/healthz", timeout=10).read().decode())
@@ -276,7 +296,7 @@ def main():
     if action_cases:
         print(f"Remediation accuracy: {action_ok}/{len(action_cases)}")
     if diag_times:
-        print(f"Avg time-to-diagnosis: {scorecard['avg_time_to_diagnosis_s']}s (fault -> diagnosis)")
+        print(f"Avg time-to-diagnosis: {scorecard['avg_time_to_diagnosis_s']}s (inject -> diagnosis)")
     if confs:
         print(f"Avg confidence:        {scorecard['avg_confidence']}")
     print(f"Saved: {out}")
