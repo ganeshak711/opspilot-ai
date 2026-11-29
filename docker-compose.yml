@@ -44,6 +44,8 @@ services:
 
   opspilot-backend:
     build: ./opspilot-backend
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?GEMINI_API_KEY is required}
     depends_on:
       postgres:
         condition: service_healthy
