@@ -2,6 +2,7 @@ services:
 
   postgres:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: orders
       POSTGRES_PASSWORD: orders
@@ -16,6 +17,7 @@ services:
 
   redis:
     image: redis:7
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -27,6 +29,9 @@ services:
   payments-service:
     build: ./demo-system/payments-service
     container_name: payments-service
+    restart: unless-stopped
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx256m
     depends_on:
       redis:
         condition: service_healthy
@@ -36,6 +41,9 @@ services:
   orders-service:
     build: ./demo-system/orders-service
     container_name: orders-service
+    restart: unless-stopped
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx256m
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,19 +55,23 @@ services:
   opspilot-backend:
     build: ./opspilot-backend
     container_name: opspilot-backend
-    depends_on:
-      postgres:
-        condition: service_healthy
+    restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
+      - JAVA_TOOL_OPTIONS=-Xmx384m
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - OPSPILOT_APPROVER_TOKEN=${OPSPILOT_APPROVER_TOKEN:-}
+      - OPSPILOT_AUTO_INVESTIGATE=${OPSPILOT_AUTO_INVESTIGATE:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8082:8082"
 
   prometheus:
     image: prom/prometheus:v2.55.0
+    restart: unless-stopped
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
       - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml
@@ -68,6 +80,7 @@ services:
 
   alertmanager:
     image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
     volumes:
       - ./infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml
     ports:
@@ -75,6 +88,7 @@ services:
 
   grafana:
     image: grafana/grafana:11.4.0
+    restart: unless-stopped
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=admin
     volumes:

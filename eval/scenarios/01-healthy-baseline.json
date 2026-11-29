@@ -1,0 +1,9 @@
+{
+  "name": "healthy-baseline",
+  "description": "No chaos. AI must report a healthy/recovered state, not invent an incident (anti-hallucination test).",
+  "use_latest_resolved": true,
+  "expected_keywords": ["resolv", "recover", "normal", "healthy", "no active", "stable"],
+  "min_matches": 1,
+  "expected_action": null,
+  "notes": "Investigates the most recent resolved incident while the system is healthy."
+}

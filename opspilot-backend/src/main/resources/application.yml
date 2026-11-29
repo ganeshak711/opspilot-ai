@@ -22,7 +22,7 @@ management:
       application: opspilot-backend
 
 opspilot:
-  auto-investigate: true
+  auto-investigate: ${OPSPILOT_AUTO_INVESTIGATE:true}
   approver-token: ${OPSPILOT_APPROVER_TOKEN:}
   llm:
     base-url: https://generativelanguage.googleapis.com/v1beta

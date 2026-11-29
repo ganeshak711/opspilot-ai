@@ -1,0 +1,11 @@
+{
+  "name": "db-pool-exhaust",
+  "description": "Slow queries hold all 10 HikariCP connections under 40-way concurrent load.",
+  "inject": "bash chaos/db-pool-exhaust.sh 180",
+  "recover": "bash chaos/recover.sh",
+  "target_alert": "DbConnectionPoolPending",
+  "expected_keywords": ["pool", "exhaust", "connection", "saturat"],
+  "min_matches": 2,
+  "expected_action": "RESTART_SERVICE",
+  "notes": "Ground truth: HikariCP pool exhaustion caused by slow queries holding connections."
+}

@@ -14,9 +14,9 @@ import java.util.Map;
 
 /**
  * Fixed battery of Prometheus instant queries. Includes BOTH 1m and 5m rate
- * windows: after a remediation action, the 5m window still contains pre-action
- * errors, while the 1m window reflects only current traffic — the verifier
- * needs both to judge the present instead of the smeared past.
+ * windows (verifier needs current-state vs smeared-history) and ecosystem
+ * liveness for both services — a downstream outage is invisible if we only
+ * query the affected application.
  */
 @Component
 public class EvidenceGatherer {
@@ -44,6 +44,9 @@ public class EvidenceGatherer {
             {"db_pool_pending",         "hikaricp_connections_pending{application=\"" + application + "\"}"},
             {"db_pool_timeouts_total",  "hikaricp_connections_timeout_total{application=\"" + application + "\"}"},
             {"jvm_heap_used_bytes",     "sum(jvm_memory_used_bytes{application=\"" + application + "\",area=\"heap\"})"},
+            // Ecosystem liveness — lets the AI see downstream outages
+            {"orders_up",               "up{job=\"orders-service\"}"},
+            {"payments_up",             "up{job=\"payments-service\"}"},
         };
         for (String[] q : queries) {
             results.put(q[0], query(q[1]));

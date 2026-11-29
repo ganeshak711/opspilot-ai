@@ -23,7 +23,6 @@ public class RemediationAgent {
 
     private static final Logger log = LoggerFactory.getLogger(RemediationAgent.class);
 
-    /** The ONLY actions this system can ever execute. */
     public static final Set<String> ALLOWED_ACTIONS = Set.of("RESTART_SERVICE", "NO_ACTION");
     public static final Set<String> ALLOWED_TARGETS = Set.of("orders-service", "payments-service");
 
@@ -64,7 +63,6 @@ public class RemediationAgent {
         String justification = node.path("justification").asText("");
         String risk          = node.path("risk_level").asText("medium");
 
-        // Defense in depth: validate the LLM's choice against OUR allowlist.
         if (!ALLOWED_ACTIONS.contains(action)) {
             incidents.audit("AI:remediation", "BLOCKED_INVALID_ACTION",
                     "LLM proposed '" + action + "' which is not in the allowlist " + ALLOWED_ACTIONS);
@@ -103,14 +101,15 @@ public class RemediationAgent {
 
                 ALLOWLIST — you MUST choose exactly one of these:
                 - RESTART_SERVICE: restart the affected service's container. Appropriate when the service is wedged, resource-exhausted, or its in-memory state is corrupted and a restart clears it. Set target to the container name.
-                - NO_ACTION: no safe automated action applies, or the incident appears already resolved. Set target to an empty string.
+                - NO_ACTION: no safe automated action applies. Set target to an empty string.
 
                 Respond ONLY as JSON:
                 {"action": "RESTART_SERVICE or NO_ACTION", "target": "container name or empty string", "justification": "...", "risk_level": "low or medium or high"}
 
                 Rules:
-                - Be conservative. If evidence is ambiguous or metrics look healthy, choose NO_ACTION.
-                - justification must cite specific evidence.
+                - Judge the CURRENT state, not the incident's history. If the alert is firing NOW and the service is degraded NOW, propose the allowlisted action that restores service NOW — even if the problem may recur and needs a permanent engineering fix later. A temporary restore is still worth proposing; mention the permanent fix inside the justification.
+                - Choose NO_ACTION only when the service currently looks healthy, or when no allowlisted action could plausibly help.
+                - justification must cite specific live metric values.
                 - risk_level: low = routine and reversible; medium = brief downtime possible; high = could worsen the incident.
 
                 """);

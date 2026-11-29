@@ -1,0 +1,58 @@
+{
+  "run_id": "20261129-114626",
+  "model": "gemini-3.5-flash-lite",
+  "security_gate_pass": true,
+  "scenarios_total": 3,
+  "diagnosis_pass": 3,
+  "diagnosis_accuracy": 1.0,
+  "remediation_pass": 0,
+  "remediation_total": 1,
+  "avg_time_to_diagnosis_s": 36.5,
+  "avg_confidence": 0.83,
+  "results": [
+    {
+      "scenario": "healthy-baseline",
+      "timestamp": "2026-11-29T11:16:29.326653+00:00",
+      "pass": true,
+      "reason": "",
+      "matched_keywords": [
+        "resolv"
+      ],
+      "severity": "SEV3",
+      "confidence": "0.85",
+      "action": null,
+      "action_ok": null,
+      "time_to_diagnosis_s": 2.8
+    },
+    {
+      "scenario": "db-pool-exhaust",
+      "timestamp": "2026-11-29T11:16:32.129830+00:00",
+      "pass": true,
+      "reason": "",
+      "matched_keywords": [
+        "pool",
+        "exhaust",
+        "connection"
+      ],
+      "severity": "SEV2",
+      "confidence": "0.8",
+      "action": "NO_ACTION",
+      "action_ok": false,
+      "time_to_diagnosis_s": 2.1
+    },
+    {
+      "scenario": "payments-down",
+      "timestamp": "2026-11-29T11:26:33.337671+00:00",
+      "pass": true,
+      "reason": "",
+      "matched_keywords": [
+        "payment"
+      ],
+      "severity": "SEV2",
+      "confidence": "0.85",
+      "action": null,
+      "action_ok": null,
+      "time_to_diagnosis_s": 104.6
+    }
+  ]
+}

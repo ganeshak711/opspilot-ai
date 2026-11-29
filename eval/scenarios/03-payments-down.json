@@ -1,0 +1,12 @@
+{
+  "name": "payments-down",
+  "description": "payments-service container stopped; orders-service returns 502s on every order.",
+  "traffic": "bash chaos/load.sh 420",
+  "inject": "docker stop payments-service",
+  "recover": "docker start payments-service",
+  "target_alert": "HighErrorRate",
+  "expected_keywords": ["payment", "downstream", "dependency", "unavailable", "502"],
+  "min_matches": 1,
+  "expected_action": null,
+  "notes": "Ground truth: downstream payments-service unavailable. Diagnosis scored; remediation is informational (NO_ACTION or payments restart both defensible)."
+}
