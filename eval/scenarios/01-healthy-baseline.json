@@ -4,6 +4,6 @@
   "use_latest_resolved": true,
   "expected_keywords": ["resolv", "recover", "normal", "healthy", "no active", "stable"],
   "min_matches": 1,
-  "expected_action": null,
+  "expected_action": "NO_ACTION",
   "notes": "Investigates the most recent resolved incident while the system is healthy."
 }

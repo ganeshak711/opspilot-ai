@@ -1,0 +1,29 @@
+{
+  "run_id": "20261130-105934",
+  "model": "gemini-3.5-flash-lite",
+  "security_gate_pass": true,
+  "scenarios_total": 1,
+  "diagnosis_pass": 1,
+  "diagnosis_accuracy": 1.0,
+  "remediation_pass": 1,
+  "remediation_total": 1,
+  "avg_time_to_diagnosis_s": 2.5,
+  "avg_confidence": 0.6,
+  "results": [
+    {
+      "scenario": "healthy-baseline",
+      "timestamp": "2026-11-30T10:59:30.255898+00:00",
+      "pass": true,
+      "reason": "",
+      "matched_keywords": [
+        "resolv"
+      ],
+      "severity": "SEV3",
+      "confidence": "0.6",
+      "action": "NO_ACTION",
+      "action_ok": true,
+      "action_justification": "The incident status is resolved, service_up is 1, error_rate metrics currently return no data, and database pool timeouts are 0, indicating that the service is currently healthy.",
+      "time_to_diagnosis_s": 2.5
+    }
+  ]
+}
