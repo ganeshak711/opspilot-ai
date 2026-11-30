@@ -1,4 +1,3 @@
-
 # OpsPilot AI — Autonomous SRE Platform
 
 An AI-powered Site Reliability Engineering platform that detects incidents, investigates root causes, recommends remediation, and supports human-approved recovery.
@@ -19,22 +18,22 @@ Detect → Diagnose → Propose → Approve → Execute → Verify → Postmorte
 
 ```text
 Prometheus → Alertmanager → OpsPilot Backend
-                                  |
-                  +---------------+---------------+
-                  |               |               |
-               Gemini          PostgreSQL       Redis
-               Diagnosis       Incidents        Cache
-               & Remediation   & Audit
-                  |
-             Approval Gate
-                  |
-               Executor
-                  |
-          Orders / Payments
-                  |
-              Verification
+                                 |
+                 +---------------+---------------+
+                 |               |               |
+              Gemini          PostgreSQL       Redis
+              Diagnosis       Incidents        Cache
+              & Remediation   & Audit
+                 |
+            Approval Gate
+                 |
+              Executor
+                 |
+         Orders / Payments
+                 |
+             Verification
 
-              React Dashboard
+             React Dashboard
 ```
 
 ## Technology stack
@@ -59,13 +58,21 @@ Prometheus → Alertmanager → OpsPilot Backend
 
 Model: `gemini-3.5-flash-lite`
 
-| Run | Date | Diagnosis | Remediation | Avg. diagnosis time | Confidence |
-|---|---|---:|---:|---:|---:|
-| Run 4 | 2026-11-29 | 3/3 | 1/1 | 85.2s | 0.88 |
-| Run 5 | 2026-11-30 | 2/3 | 1/1 | 92.8s | 0.85 |
-| Run 5b | 2026-11-30 | 1/1 | 1/1 | 2.5s | 0.60 |
+Seven evaluation scorecards are preserved in `eval/results/`.
 
-Run 5b: healthy-baseline verification
+| Run | Date | Scope | Diagnosis | Remediation | Avg. diagnosis time | Confidence |
+|---|---|---|---:|---:|---:|---:|
+| 1 | 2026-11-29 | Full suite | 3/3 | 0/1 | 36.5s | 0.83 |
+| 2 | 2026-11-29 | Full suite | 2/3 | 0/1 | 2.7s | 0.85 |
+| 3 | 2026-11-29 | Full suite | 2/3 | 0/0 | 82.6s | 0.85 |
+| 4 | 2026-11-29 | Full suite | 3/3 | 1/1 | 85.2s | 0.88 |
+| 5 | 2026-11-30 | Full suite | 2/3 | 1/1 | 92.8s | 0.85 |
+| 6 | 2026-11-30 | Healthy baseline | 1/1 | 0/0 | 3.8s | 0.60 |
+| 7 | 2026-11-30 | Healthy baseline | 1/1 | 1/1 | 2.5s | 0.60 |
+
+All seven runs passed the security gate.
+
+### Final healthy-baseline verification — Run 7
 
 - Diagnosis: PASS
 - Severity: SEV3
@@ -74,10 +81,13 @@ Run 5b: healthy-baseline verification
 - Action validation: `true`
 - Security gate: PASS
 - Diagnosis time: 2.5 seconds
+- Confidence: 0.60
 
 The agent's justification:
 
 > The incident status is resolved, service_up is 1, error_rate metrics currently return no data, and database pool timeouts are 0, indicating that the service is currently healthy.
+
+Run 6 was a diagnosis-only healthy-baseline test. Run 7 additionally validated the `NO_ACTION` remediation response.
 
 The earlier Run 5 healthy-baseline scenario failed its keyword evaluation. Its precise cause has not been established.
 
@@ -168,4 +178,3 @@ opspilot-ai/
 ## Repository
 
 [GitHub — OpsPilot AI](https://github.com/ganeshak711/opspilot-ai)
-
