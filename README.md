@@ -14,6 +14,40 @@ Detect → Diagnose → Propose → Approve → Execute → Verify → Postmorte
 - **Verify:** The platform checks whether the service has recovered.
 - **Postmortem:** Incident information is available for post-incident analysis.
 
+## Agents
+
+OpsPilot runs five specialized agents. Each agent has a single responsibility and passes structured output to the next stage. Every agent action is recorded in the append-only audit log.
+
+| Agent | Responsibility | Endpoint |
+|---|---|---|
+| Triage | Investigates the incident using live Prometheus metrics; produces root cause, severity, and confidence | `POST /api/incidents/{id}/investigate` |
+| Remediation | Recommends `RESTART_SERVICE` or `NO_ACTION` with evidence-based justification | `POST /api/incidents/{id}/remediation/propose` |
+| Executor | Executes the approved action, including a real container restart | Internal, gated by approval |
+| Verification | Re-checks metrics after execution and confirms recovery | `POST /api/incidents/{id}/verify` |
+| Postmortem | Generates the incident report from the full timeline | `POST /api/incidents/{id}/postmortem` |
+
+### Agent execution flow
+
+```text
+Alertmanager Webhook
+        |
+      Triage
+        |
+   Remediation
+        |
+  Approval Gate
+        |
+     Executor
+        |
+   Verification
+        |
+   Postmortem
+```
+
+The approval gate sits between Remediation and Executor. Agents can investigate and recommend, but they cannot modify production state without human approval.
+
+The evaluation security check verifies that invalid tokens are rejected with HTTP 403.
+
 ## Architecture
 
 ```text
