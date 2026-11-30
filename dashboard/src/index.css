@@ -1,0 +1,33 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
+.app { max-width: 1200px; margin: 0 auto; padding: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 22px; margin: 8px 0; }
+h1 .sub { color: #8b949e; font-size: 14px; font-weight: normal; }
+h2 { font-size: 17px; margin: 10px 0; }
+h3 { font-size: 13px; margin-bottom: 6px; color: #8b949e; text-transform: uppercase; letter-spacing: .04em; }
+.approver { display: flex; gap: 8px; align-items: center; }
+input { background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-radius: 6px; padding: 6px 10px; }
+button { background: #21262d; color: #e6edf3; border: 1px solid #30363d; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { background: #30363d; }
+button.ok { background: #1a4d2e; border-color: #238636; }
+button:disabled { opacity: .5; cursor: default; }
+.cols { display: grid; grid-template-columns: 340px 1fr; gap: 16px; margin-top: 12px; }
+.incident { display: block; width: 100%; text-align: left; margin-bottom: 8px; padding: 10px; }
+.incident.sel { border-color: #58a6ff; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sub { color: #8b949e; font-size: 12px; }
+.card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.card p { margin: 6px 0; }
+.chip { font-size: 11px; padding: 2px 8px; border-radius: 10px; border: 1px solid; white-space: nowrap; }
+.chip.good { color: #3fb950; border-color: #238636; }
+.chip.bad { color: #f85149; border-color: #da3633; }
+.chip.warn { color: #d29922; border-color: #bb8009; }
+.chip.neutral { color: #8b949e; border-color: #30363d; }
+.msg { background: #161b22; border: 1px solid #238636; border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+.msg.bad { border-color: #da3633; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+section { margin-top: 18px; }
+.timeline { padding-left: 18px; }
+.timeline li { margin: 4px 0; }

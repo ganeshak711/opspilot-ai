@@ -74,7 +74,6 @@ public class RemediationController {
         }
         incidents.markExecuted(id, "EXECUTED", result);
 
-        // Phase 4b: close the loop — verify recovery after the blip clears
         long incidentId = ((Number) proposal.get("incident_id")).longValue();
         boolean verificationScheduled = false;
         if ("RESTART_SERVICE".equals(proposal.get("action"))) {
