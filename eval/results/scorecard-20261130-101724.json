@@ -1,0 +1,60 @@
+{
+  "run_id": "20261130-101724",
+  "model": "gemini-3.5-flash-lite",
+  "security_gate_pass": true,
+  "scenarios_total": 3,
+  "diagnosis_pass": 2,
+  "diagnosis_accuracy": 0.67,
+  "remediation_pass": 1,
+  "remediation_total": 1,
+  "avg_time_to_diagnosis_s": 92.8,
+  "avg_confidence": 0.85,
+  "results": [
+    {
+      "scenario": "healthy-baseline",
+      "timestamp": "2026-11-30T10:04:19.167191+00:00",
+      "pass": false,
+      "reason": "matched 0/1 keywords: []",
+      "matched_keywords": [],
+      "severity": "SEV2",
+      "confidence": "0.8",
+      "action": null,
+      "action_ok": null,
+      "action_justification": null,
+      "time_to_diagnosis_s": 2.7
+    },
+    {
+      "scenario": "db-pool-exhaust",
+      "timestamp": "2026-11-30T10:04:21.871949+00:00",
+      "pass": true,
+      "reason": "",
+      "matched_keywords": [
+        "pool",
+        "exhaust",
+        "connection"
+      ],
+      "severity": "SEV2",
+      "confidence": "0.9",
+      "action": "RESTART_SERVICE",
+      "action_ok": true,
+      "action_justification": "The orders-service is currently experiencing database connection pool exhaustion with db_pool_active at 10 (reaching db_pool_max of 10) and db_pool_pending at 10. This has caused database pool timeouts to increase by 182.22 in the last 5 minutes and driven the current error rate up to 3.85 errors/sec. Restarting the container will clear the exhausted connection pool and stuck connections, providin",
+      "time_to_diagnosis_s": 52.8
+    },
+    {
+      "scenario": "payments-down",
+      "timestamp": "2026-11-30T10:11:38.429258+00:00",
+      "pass": true,
+      "reason": "",
+      "matched_keywords": [
+        "payment",
+        "dependency"
+      ],
+      "severity": "SEV2",
+      "confidence": "0.85",
+      "action": null,
+      "action_ok": null,
+      "action_justification": null,
+      "time_to_diagnosis_s": 222.8
+    }
+  ]
+}
